@@ -72,8 +72,8 @@ public abstract class Parcel implements Chargeable {
 
     protected Parcel(Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
-        if (recipientName == null || recipientName.isBlank()) {
-            throw new InvalidParcelException("Le nom du destinataire est obligatoire.");
+        if (recipientName == null || recipientName.isBlank() || recipientName.length() > 100) {
+            throw new InvalidParcelException("Le nom du destinataire est obligatoire (100 caractères au maximum).");
         }
         if (city == null) {
             throw new InvalidParcelException("La ville d'arrivée est obligatoire.");

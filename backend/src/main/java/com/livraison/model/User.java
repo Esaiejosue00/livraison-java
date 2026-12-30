@@ -40,10 +40,10 @@ public abstract class User {
     }
 
     protected User(String name, String email, String passwordHash) throws InvalidAccountException {
-        if (name == null || name.isBlank()) {
-            throw new InvalidAccountException("Le nom est obligatoire.");
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new InvalidAccountException("Le nom est obligatoire (100 caractères au maximum).");
         }
-        if (email == null || !email.contains("@")) {
+        if (email == null || !email.contains("@") || email.length() > 100) {
             throw new InvalidAccountException("L'adresse email n'est pas valide.");
         }
         this.name = name.trim();
