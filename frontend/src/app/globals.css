@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-bricolage);
+  --color-sky: #cde5f4;
+  --color-ink: #13212c;
+  --color-soft: #4c5f6d;
+  --color-line: #d3dde4;
+  --color-beak: #d32d1b;
+  --color-kraft: #d09c63;
+}
+
+body {
+  background: white;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+@layer components {
+  .button {
+    @apply cursor-pointer rounded-full bg-ink px-6 py-3 font-semibold text-white transition-colors hover:bg-beak disabled:cursor-default disabled:opacity-50;
+  }
+
+  .button-light {
+    @apply cursor-pointer rounded-full border-2 border-ink px-5 py-2 font-semibold transition-colors hover:bg-ink hover:text-white disabled:opacity-50;
+  }
+
+  .field {
+    @apply w-full rounded-xl border-2 border-line bg-white px-4 py-3 outline-none focus:border-ink;
+  }
+
+  .barcode {
+    background: repeating-linear-gradient(90deg, #13212c 0 2px, transparent 2px 4px, #13212c 4px 5px, transparent 5px 9px, #13212c 9px 12px, transparent 12px 14px);
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-beak);
+  outline-offset: 3px;
+}
+
+input[type="range"] {
+  accent-color: var(--color-beak);
+}
