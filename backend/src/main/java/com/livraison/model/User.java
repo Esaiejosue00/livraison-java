@@ -4,8 +4,6 @@ import com.livraison.exception.InvalidAccountException;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
@@ -22,33 +20,28 @@ import jakarta.persistence.Table;
 public abstract class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id; // par exemple C001
 
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
-    private String email;
-
-    /** Le mot de passe chiffré, jamais le vrai. */
     @Column(nullable = false)
-    private String passwordHash;
+    private String password;
 
     /** Demandé par JPA pour recréer l'objet depuis la base. */
     protected User() {
     }
 
-    protected User(String name, String email, String passwordHash) throws InvalidAccountException {
+    protected User(String id, String name, String password) throws InvalidAccountException {
         if (name == null || name.isBlank() || name.length() > 100) {
             throw new InvalidAccountException("Le nom est obligatoire (100 caractères au maximum).");
         }
-        if (email == null || !email.contains("@") || email.length() > 100) {
-            throw new InvalidAccountException("L'adresse email n'est pas valide.");
+        if (password == null || password.length() < 4 || password.length() > 100) {
+            throw new InvalidAccountException("Le mot de passe doit avoir au moins 4 caractères.");
         }
+        this.id = id;
         this.name = name.trim();
-        this.email = email.trim().toLowerCase();
-        this.passwordHash = passwordHash;
+        this.password = password;
     }
 
     /** Le nom du rôle, à afficher. */
@@ -57,19 +50,16 @@ public abstract class User {
     /** Chaque rôle a sa propre règle pour savoir quels colis il peut voir. */
     public abstract boolean canView(Parcel parcel);
 
-    public Long getId() {
+    /** Il n'y a pas de getPassword() : le mot de passe ne sort jamais de l'objet (encapsulation). */
+    public boolean checkPassword(String typedPassword) {
+        return password.equals(typedPassword);
+    }
+
+    public String getId() {
         return id;
     }
 
     public String getName() {
         return name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
     }
 }

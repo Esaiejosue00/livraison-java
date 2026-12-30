@@ -18,9 +18,9 @@ public class Courier extends User {
     protected Courier() {
     }
 
-    public Courier(String name, String email, String passwordHash, VehicleType vehicle)
+    public Courier(String id, String name, String password, VehicleType vehicle)
             throws InvalidAccountException {
-        super(name, email, passwordHash);
+        super(id, name, password);
         if (vehicle == null) {
             throw new InvalidAccountException("Le véhicule du livreur est obligatoire.");
         }
@@ -31,7 +31,7 @@ public class Courier extends User {
      * Vérifie que le livreur peut prendre ce colis.
      * activeParcels : le nombre de colis qu'il a déjà.
      */
-    public void checkCanCarry(Parcel parcel, long activeParcels)
+    public void checkCanCarry(Parcel parcel, int activeParcels)
             throws ParcelTooHeavyException, CourierUnavailableException {
         if (parcel.getWeight() > vehicle.getMaxWeight()) {
             throw new ParcelTooHeavyException(parcel.getWeight(), vehicle.getMaxWeight());

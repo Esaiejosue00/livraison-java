@@ -11,9 +11,9 @@ public class StandardParcel extends Parcel {
     protected StandardParcel() {
     }
 
-    public StandardParcel(Customer customer, String recipientName, City city, double weight)
+    public StandardParcel(String id, Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
-        super(customer, recipientName, city, weight);
+        super(id, customer, recipientName, city, weight);
     }
 
     @Override

@@ -2,7 +2,6 @@ package com.livraison.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import com.livraison.exception.CourierUnavailableException;
 import com.livraison.exception.InvalidParcelException;
@@ -14,8 +13,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
@@ -35,11 +32,7 @@ public abstract class Parcel implements Chargeable {
     public static final double MAX_WEIGHT = 500;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false, unique = true)
-    private String trackingNumber;
+    private String id; // par exemple P001
 
     // Association : le client et le livreur existent sans le colis
     @ManyToOne(optional = false)
@@ -70,7 +63,7 @@ public abstract class Parcel implements Chargeable {
     protected Parcel() {
     }
 
-    protected Parcel(Customer customer, String recipientName, City city, double weight)
+    protected Parcel(String id, Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
         if (recipientName == null || recipientName.isBlank() || recipientName.length() > 100) {
             throw new InvalidParcelException("Le nom du destinataire est obligatoire (100 caractères au maximum).");
@@ -82,11 +75,11 @@ public abstract class Parcel implements Chargeable {
             throw new InvalidParcelException("Le poids doit être supérieur à 0 et ne pas dépasser "
                     + MAX_WEIGHT + " kg.");
         }
+        this.id = id;
         this.customer = customer;
         this.recipientName = recipientName.trim();
         this.city = city;
         this.weight = weight;
-        this.trackingNumber = "LV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         changeStatus(DeliveryStatus.REGISTERED);
     }
 
@@ -101,7 +94,7 @@ public abstract class Parcel implements Chargeable {
     // ----- Le trajet du colis -----
 
     /** Confie le colis à un livreur. Toutes les vérifications passent avant le moindre changement. */
-    public void assignTo(Courier newCourier, long activeParcels)
+    public void assignTo(Courier newCourier, int activeParcels)
             throws InvalidStatusException, ParcelTooHeavyException, CourierUnavailableException {
         requireStatus(DeliveryStatus.REGISTERED);
         newCourier.checkCanCarry(this, activeParcels);
@@ -139,19 +132,20 @@ public abstract class Parcel implements Chargeable {
     // ----- L'affichage : même nom, paramètres différents (surcharge) -----
 
     public String getDisplayLabel() {
-        return getType() + " | " + trackingNumber;
+        return getType() + " | " + id;
     }
 
     public String getDisplayLabel(boolean includeStatus) {
         return includeStatus ? getDisplayLabel() + " | " + status.getLabel() : getDisplayLabel();
     }
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
-    public String getTrackingNumber() {
-        return trackingNumber;
+    /** Pour le site : le prix fait partie des informations envoyées. */
+    public int getFee() {
+        return calculateFee();
     }
 
     public Customer getCustomer() {

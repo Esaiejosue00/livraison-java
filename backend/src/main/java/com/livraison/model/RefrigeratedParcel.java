@@ -13,9 +13,9 @@ public class RefrigeratedParcel extends Parcel {
     protected RefrigeratedParcel() {
     }
 
-    public RefrigeratedParcel(Customer customer, String recipientName, City city, double weight)
+    public RefrigeratedParcel(String id, Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
-        super(customer, recipientName, city, weight);
+        super(id, customer, recipientName, city, weight);
         if (city.getDistanceKm() > MAX_DISTANCE_KM) {
             throw new InvalidParcelException(city.getLabel() + " est trop loin pour un colis réfrigéré ("
                     + MAX_DISTANCE_KM + " km au maximum).");

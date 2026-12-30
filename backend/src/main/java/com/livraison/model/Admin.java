@@ -11,8 +11,8 @@ public class Admin extends User {
     protected Admin() {
     }
 
-    public Admin(String name, String email, String passwordHash) throws InvalidAccountException {
-        super(name, email, passwordHash);
+    public Admin(String id, String name, String password) throws InvalidAccountException {
+        super(id, name, password);
     }
 
     @Override

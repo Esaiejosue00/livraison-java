@@ -11,8 +11,8 @@ public class Customer extends User {
     protected Customer() {
     }
 
-    public Customer(String name, String email, String passwordHash) throws InvalidAccountException {
-        super(name, email, passwordHash);
+    public Customer(String id, String name, String password) throws InvalidAccountException {
+        super(id, name, password);
     }
 
     @Override

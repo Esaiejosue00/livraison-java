@@ -13,9 +13,9 @@ public class FragileParcel extends Parcel implements Insurable {
     protected FragileParcel() {
     }
 
-    public FragileParcel(Customer customer, String recipientName, City city, double weight, int declaredValue)
+    public FragileParcel(String id, Customer customer, String recipientName, City city, double weight, int declaredValue)
             throws InvalidParcelException {
-        super(customer, recipientName, city, weight);
+        super(id, customer, recipientName, city, weight);
         if (declaredValue <= 0) {
             throw new InvalidParcelException("La valeur d'un colis fragile est obligatoire.");
         }
