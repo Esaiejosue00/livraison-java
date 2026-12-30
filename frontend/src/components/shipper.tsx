@@ -4,17 +4,27 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Box } from "@/components/box";
 import { ErrorNotice } from "@/components/error-notice";
-import { type ApiError, cities, get, type Parcel, type ParcelType, post, toApiError } from "@/lib/api";
+import { type ApiError, cities, get, type Parcel, type ParcelType, post, put, toApiError, type User } from "@/lib/api";
 
 const types: ParcelType[] = ["Standard", "Fragile", "Réfrigéré"];
 
-/** Le colis en 3D et ses réglages. Avec onSent, il devient le formulaire d'envoi du client. */
-export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
-  const [type, setType] = useState<ParcelType>("Standard");
-  const [city, setCity] = useState<Parcel["city"]>("RABAT");
-  const [weight, setWeight] = useState(5);
-  const [declaredValue, setDeclaredValue] = useState(1000);
-  const [recipientName, setRecipientName] = useState("");
+type Props = {
+  /** Sans onSent, on ne fait qu'estimer un prix. */
+  onSent?: (parcel: Parcel) => void;
+  /** Le colis à modifier. Son type ne change pas : un objet Java garde sa classe. */
+  parcel?: Parcel;
+  /** Pour l'administrateur : le client qui envoie est à choisir dans cette liste. */
+  clients?: User[];
+};
+
+/** Le colis en 3D et ses réglages : pour estimer un prix, envoyer un colis ou en modifier un. */
+export function Shipper({ onSent, parcel, clients }: Props) {
+  const [type, setType] = useState<ParcelType>(parcel?.type ?? "Standard");
+  const [city, setCity] = useState<Parcel["city"]>(parcel?.city ?? "RABAT");
+  const [weight, setWeight] = useState(parcel?.weight ?? 5);
+  const [declaredValue, setDeclaredValue] = useState(parcel?.declaredValue ?? 1000);
+  const [recipientName, setRecipientName] = useState(parcel?.recipientName ?? "");
+  const [customerId, setCustomerId] = useState("");
   const [price, setPrice] = useState<number | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [sending, setSending] = useState(false);
@@ -51,16 +61,18 @@ export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
     event.preventDefault();
     setSending(true);
     try {
-      const parcel = await post<Parcel>("/parcels", {
-        type,
+      const fields = {
         city,
         weight: String(weight),
         declaredValue: String(declaredValue),
         recipientName,
-      });
-      setRecipientName("");
+      };
+      const saved = parcel
+        ? await put<Parcel>(`/parcels/${parcel.id}`, fields)
+        : await post<Parcel>("/parcels", { ...fields, type, customerId });
+      if (!parcel) setRecipientName("");
       setError(null);
-      onSent?.(parcel);
+      onSent?.(saved);
     } catch (e) {
       setError(toApiError(e));
     } finally {
@@ -70,7 +82,7 @@ export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
 
   return (
     <div className="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
-      <Box type={type} scale={0.72 + weight / 215} refused={price === null && error !== null}>
+      <Box type={type} scale={0.72 + Math.min(weight, 60) / 215} refused={price === null && error !== null}>
         <div className="flex h-full flex-col justify-between">
           <div className="flex justify-between text-xs font-semibold">
             <span>Casablanca</span>
@@ -87,26 +99,28 @@ export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
       </Box>
 
       <form onSubmit={send} className="grid gap-5 rounded-3xl bg-white p-6 shadow-[0_30px_60px_-30px_rgba(19,33,44,.45)] sm:p-8">
-        <fieldset>
-          <legend className="mb-2 font-semibold">Type de colis</legend>
-          <div className="flex flex-wrap gap-2">
-            {types.map((name) => (
-              <label
-                key={name}
-                className="cursor-pointer rounded-full border-2 border-line px-4 py-2 font-semibold transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-beak"
-              >
-                <input
-                  type="radio"
-                  name="type"
-                  className="sr-only"
-                  checked={type === name}
-                  onChange={() => setType(name)}
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {!parcel && (
+          <fieldset>
+            <legend className="mb-2 font-semibold">Type de colis</legend>
+            <div className="flex flex-wrap gap-2">
+              {types.map((name) => (
+                <label
+                  key={name}
+                  className="choice"
+                >
+                  <input
+                    type="radio"
+                    name="type"
+                    className="sr-only"
+                    checked={type === name}
+                    onChange={() => setType(name)}
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <label className="grid gap-2 font-semibold">
           Ville d&apos;arrivée
@@ -119,17 +133,31 @@ export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
           </select>
         </label>
 
-        <Slider label="Poids" unit="kg" min={1} max={60} step={1} value={weight} onChange={setWeight} />
+        <Slider label="Poids" unit="kg" min={1} max={Math.max(60, weight)} step={1} value={weight} onChange={setWeight} />
         {type === "Fragile" && (
           <Slider
             label="Valeur à assurer"
             unit="DH"
             min={100}
-            max={5000}
+            max={Math.max(5000, declaredValue)}
             step={100}
             value={declaredValue}
             onChange={setDeclaredValue}
           />
+        )}
+
+        {clients && (
+          <label className="grid gap-2 font-semibold">
+            Client qui envoie
+            <select className="field" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+              <option value="">Choisir un client</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name} ({client.id})
+                </option>
+              ))}
+            </select>
+          </label>
         )}
 
         {onSent && (
@@ -149,7 +177,8 @@ export function Shipper({ onSent }: { onSent?: (parcel: Parcel) => void }) {
 
         {onSent ? (
           <button className="button" disabled={sending || price === null}>
-            {price === null ? "Envoyer" : `Envoyer pour ${price} DH`}
+            {parcel ? "Enregistrer" : "Envoyer"}
+            {price !== null && ` pour ${price} DH`}
           </button>
         ) : (
           <Link href="/connexion" className="button text-center">

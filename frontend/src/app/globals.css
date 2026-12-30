@@ -25,12 +25,31 @@ body {
     @apply cursor-pointer rounded-full border-2 border-ink px-5 py-2 font-semibold transition-colors hover:bg-ink hover:text-white disabled:opacity-50;
   }
 
+  .choice {
+    @apply cursor-pointer rounded-full border-2 border-line px-4 py-2 font-semibold transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-beak;
+  }
+
   .field {
     @apply w-full rounded-xl border-2 border-line bg-white px-4 py-3 outline-none focus:border-ink;
   }
 
   .barcode {
     background: repeating-linear-gradient(90deg, #13212c 0 2px, transparent 2px 4px, #13212c 4px 5px, transparent 5px 9px, #13212c 9px 12px, transparent 12px 14px);
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(19 33 44 / 0.7);
+}
+
+.dialog[open] {
+  animation: dialog-in 0.45s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.94);
   }
 }
 

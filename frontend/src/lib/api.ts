@@ -5,6 +5,8 @@ export type ParcelType = "Standard" | "Fragile" | "Réfrigéré";
 
 export type User = { id: string; name: string; role: "Client" | "Livreur" | "Administrateur" };
 export type Courier = User & { vehicle: keyof typeof vehicles };
+/** Un compte vu par l'administrateur : seul un livreur a un véhicule. */
+export type Account = User & { vehicle?: Courier["vehicle"] };
 
 export type Parcel = {
   id: string;
@@ -12,6 +14,7 @@ export type Parcel = {
   recipientName: string;
   city: keyof typeof cities;
   weight: number;
+  declaredValue?: number; // colis fragile seulement
   fee: number;
   status: Status;
   customer: User;
@@ -72,8 +75,15 @@ export async function get<T>(path: string, params: Record<string, string> = {}):
   return read<T>(await fetch(`/api${path}${query ? `?${query}` : ""}`, { cache: "no-store" }));
 }
 
-export async function post<T>(path: string, params: Record<string, string> = {}): Promise<T> {
-  return read<T>(await fetch(`/api${path}`, { method: "POST", body: new URLSearchParams(params) }));
+async function send<T>(method: string, path: string, params: Record<string, string>): Promise<T> {
+  return read<T>(await fetch(`/api${path}`, { method, body: new URLSearchParams(params) }));
+}
+
+export const post = <T>(path: string, params: Record<string, string> = {}) => send<T>("POST", path, params);
+export const put = <T>(path: string, params: Record<string, string>) => send<T>("PUT", path, params);
+
+export async function del(path: string): Promise<void> {
+  await read<null>(await fetch(`/api${path}`, { method: "DELETE" }));
 }
 
 export function toApiError(error: unknown): ApiError {
