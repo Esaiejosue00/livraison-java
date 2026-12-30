@@ -21,10 +21,14 @@ public class Courier extends User {
     public Courier(String id, String name, String password, VehicleType vehicle)
             throws InvalidAccountException {
         super(id, name, password);
-        if (vehicle == null) {
+        changeVehicle(vehicle);
+    }
+
+    public final void changeVehicle(VehicleType newVehicle) throws InvalidAccountException {
+        if (newVehicle == null) {
             throw new InvalidAccountException("Le véhicule du livreur est obligatoire.");
         }
-        this.vehicle = vehicle;
+        this.vehicle = newVehicle;
     }
 
     /**

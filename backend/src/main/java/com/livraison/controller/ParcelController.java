@@ -2,9 +2,11 @@ package com.livraison.controller;
 
 import java.util.List;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,10 +55,23 @@ public class ParcelController {
     }
 
     @PostMapping("/parcels")
-    public Parcel sendParcel(@RequestParam String type, @RequestParam String recipientName, @RequestParam City city,
+    public Parcel sendParcel(@RequestParam(defaultValue = "") String customerId, @RequestParam String type,
+            @RequestParam String recipientName, @RequestParam City city, @RequestParam double weight,
+            @RequestParam(defaultValue = "0") int declaredValue, HttpSession session) throws DeliveryException {
+        return deliveryService.sendParcel(currentUser(session), customerId, type, recipientName, city, weight,
+                declaredValue);
+    }
+
+    @PutMapping("/parcels/{id}")
+    public Parcel updateParcel(@PathVariable String id, @RequestParam String recipientName, @RequestParam City city,
             @RequestParam double weight, @RequestParam(defaultValue = "0") int declaredValue, HttpSession session)
             throws DeliveryException {
-        return deliveryService.sendParcel(currentUser(session), type, recipientName, city, weight, declaredValue);
+        return deliveryService.updateParcel(currentUser(session), id, recipientName, city, weight, declaredValue);
+    }
+
+    @DeleteMapping("/parcels/{id}")
+    public void deleteParcel(@PathVariable String id, HttpSession session) throws DeliveryException {
+        deliveryService.deleteParcel(currentUser(session), id);
     }
 
     @PostMapping("/parcels/{id}/assign")

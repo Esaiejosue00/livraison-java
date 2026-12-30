@@ -21,6 +21,7 @@ import com.livraison.model.StandardParcel;
 import com.livraison.model.User;
 import com.livraison.repository.CourierRepository;
 import com.livraison.repository.ParcelRepository;
+import com.livraison.repository.UserRepository;
 
 /** Les actions sur les colis : vérifie le rôle, retrouve les objets, puis laisse le modèle appliquer ses règles. */
 @Service
@@ -28,10 +29,13 @@ public class DeliveryService {
 
     private final ParcelRepository parcels;
     private final CourierRepository couriers;
+    private final UserRepository users;
+    private int lastNumber; // le dernier numéro donné : un numéro supprimé ne sert pas deux fois
 
-    public DeliveryService(ParcelRepository parcels, CourierRepository couriers) {
+    public DeliveryService(ParcelRepository parcels, CourierRepository couriers, UserRepository users) {
         this.parcels = parcels;
         this.couriers = couriers;
+        this.users = users;
     }
 
     /** Polymorphisme : canView() répond différemment pour un client, un livreur ou un administrateur. */
@@ -61,14 +65,41 @@ public class DeliveryService {
         };
     }
 
-    /** synchronized : deux envois en même temps n'ont pas le même identifiant. */
-    public synchronized Parcel sendParcel(User user, String type, String recipientName, City city, double weight,
-            int declaredValue) throws ForbiddenActionException, InvalidParcelException {
-        if (!(user instanceof Customer customer)) {
-            throw new ForbiddenActionException("Seul un client peut envoyer un colis.");
+    /**
+     * Un client envoie pour lui-même ; l'administrateur choisit le client avec customerId.
+     * synchronized : deux envois en même temps n'ont pas le même identifiant.
+     */
+    public synchronized Parcel sendParcel(User user, String customerId, String type, String recipientName, City city, double weight,
+            int declaredValue) throws DeliveryException {
+        requireNotCourier(user);
+        User sender = user instanceof Admin ? users.findById(customerId).orElse(null) : user;
+        if (!(sender instanceof Customer customer)) {
+            throw new NotFoundException("Choisissez le client qui envoie le colis.");
         }
-        String id = String.format("P%03d", parcels.count() + 1);
-        return parcels.save(buildParcel(id, customer, type, recipientName, city, weight, declaredValue));
+        int number = lastNumber;
+        for (Parcel parcel : parcels.findAll()) {
+            number = Math.max(number, Integer.parseInt(parcel.getId().substring(1)));
+        }
+        number++;
+        String id = String.format("P%03d", number);
+        Parcel parcel = parcels.save(buildParcel(id, customer, type, recipientName, city, weight, declaredValue));
+        lastNumber = number;
+        return parcel;
+    }
+
+    public Parcel updateParcel(User user, String parcelId, String recipientName, City city, double weight,
+            int declaredValue) throws DeliveryException {
+        requireNotCourier(user);
+        Parcel parcel = findParcel(user, parcelId);
+        parcel.update(recipientName, city, weight, declaredValue);
+        return parcels.save(parcel);
+    }
+
+    public void deleteParcel(User user, String parcelId) throws DeliveryException {
+        requireNotCourier(user);
+        Parcel parcel = findParcel(user, parcelId);
+        parcel.checkCanDelete();
+        parcels.delete(parcel);
     }
 
     /** throws DeliveryException : la classe mère annonce d'un coup toutes les erreurs possibles. */
@@ -127,6 +158,12 @@ public class DeliveryService {
     private void requireAdmin(User user) throws ForbiddenActionException {
         if (!(user instanceof Admin)) {
             throw new ForbiddenActionException("Cette action est réservée à l'administrateur.");
+        }
+    }
+
+    private void requireNotCourier(User user) throws ForbiddenActionException {
+        if (user instanceof Courier) {
+            throw new ForbiddenActionException("Un livreur ne peut pas créer, modifier ou supprimer un colis.");
         }
     }
 

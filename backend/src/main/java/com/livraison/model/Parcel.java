@@ -65,6 +65,36 @@ public abstract class Parcel implements Chargeable {
 
     protected Parcel(String id, Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
+        checkContent(recipientName, city, weight);
+        this.id = id;
+        this.customer = customer;
+        this.recipientName = recipientName.trim();
+        this.city = city;
+        this.weight = weight;
+        changeStatus(DeliveryStatus.REGISTERED);
+    }
+
+    /**
+     * Modifie le colis, seulement s'il n'est pas encore confié.
+     * declaredValue ne sert qu'au colis fragile, qui redéfinit cette méthode.
+     */
+    public void update(String recipientName, City city, double weight, int declaredValue)
+            throws InvalidParcelException, InvalidStatusException {
+        requireStatus(DeliveryStatus.REGISTERED);
+        checkContent(recipientName, city, weight);
+        this.recipientName = recipientName.trim();
+        this.city = city;
+        this.weight = weight;
+    }
+
+    /** Un colis confié ou en route ne peut pas être supprimé : le livreur l'a avec lui. */
+    public void checkCanDelete() throws InvalidStatusException {
+        if (status == DeliveryStatus.ASSIGNED || status == DeliveryStatus.IN_TRANSIT) {
+            throw new InvalidStatusException("Suppression impossible : le colis " + id + " est chez un livreur.");
+        }
+    }
+
+    private void checkContent(String recipientName, City city, double weight) throws InvalidParcelException {
         if (recipientName == null || recipientName.isBlank() || recipientName.length() > 100) {
             throw new InvalidParcelException("Le nom du destinataire est obligatoire (100 caractères au maximum).");
         }
@@ -75,12 +105,6 @@ public abstract class Parcel implements Chargeable {
             throw new InvalidParcelException("Le poids doit être supérieur à 0 et ne pas dépasser "
                     + MAX_WEIGHT + " kg.");
         }
-        this.id = id;
-        this.customer = customer;
-        this.recipientName = recipientName.trim();
-        this.city = city;
-        this.weight = weight;
-        changeStatus(DeliveryStatus.REGISTERED);
     }
 
     /** Le nom du type de colis, à afficher. */

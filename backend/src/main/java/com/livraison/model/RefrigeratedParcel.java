@@ -1,6 +1,7 @@
 package com.livraison.model;
 
 import com.livraison.exception.InvalidParcelException;
+import com.livraison.exception.InvalidStatusException;
 
 import jakarta.persistence.Entity;
 
@@ -16,7 +17,18 @@ public class RefrigeratedParcel extends Parcel {
     public RefrigeratedParcel(String id, Customer customer, String recipientName, City city, double weight)
             throws InvalidParcelException {
         super(id, customer, recipientName, city, weight);
-        if (city.getDistanceKm() > MAX_DISTANCE_KM) {
+        checkDistance(city);
+    }
+
+    @Override
+    public void update(String recipientName, City city, double weight, int declaredValue)
+            throws InvalidParcelException, InvalidStatusException {
+        checkDistance(city);
+        super.update(recipientName, city, weight, declaredValue);
+    }
+
+    private void checkDistance(City city) throws InvalidParcelException {
+        if (city != null && city.getDistanceKm() > MAX_DISTANCE_KM) {
             throw new InvalidParcelException(city.getLabel() + " est trop loin pour un colis réfrigéré ("
                     + MAX_DISTANCE_KM + " km au maximum).");
         }

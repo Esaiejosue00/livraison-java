@@ -1,6 +1,7 @@
 package com.livraison.model;
 
 import com.livraison.exception.InvalidParcelException;
+import com.livraison.exception.InvalidStatusException;
 
 import jakarta.persistence.Entity;
 
@@ -16,10 +17,22 @@ public class FragileParcel extends Parcel implements Insurable {
     public FragileParcel(String id, Customer customer, String recipientName, City city, double weight, int declaredValue)
             throws InvalidParcelException {
         super(id, customer, recipientName, city, weight);
+        checkDeclaredValue(declaredValue);
+        this.declaredValue = declaredValue;
+    }
+
+    @Override
+    public void update(String recipientName, City city, double weight, int declaredValue)
+            throws InvalidParcelException, InvalidStatusException {
+        checkDeclaredValue(declaredValue);
+        super.update(recipientName, city, weight, declaredValue);
+        this.declaredValue = declaredValue;
+    }
+
+    private void checkDeclaredValue(int declaredValue) throws InvalidParcelException {
         if (declaredValue <= 0) {
             throw new InvalidParcelException("La valeur d'un colis fragile est obligatoire.");
         }
-        this.declaredValue = declaredValue;
     }
 
     /** Le prix de base et la moitié en plus pour l'emballage, puis l'assurance. */

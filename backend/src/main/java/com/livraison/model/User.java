@@ -33,15 +33,33 @@ public abstract class User {
     }
 
     protected User(String id, String name, String password) throws InvalidAccountException {
-        if (name == null || name.isBlank() || name.length() > 100) {
-            throw new InvalidAccountException("Le nom est obligatoire (100 caractères au maximum).");
-        }
-        if (password == null || password.length() < 4 || password.length() > 100) {
-            throw new InvalidAccountException("Le mot de passe doit avoir au moins 4 caractères.");
-        }
+        checkName(name);
+        checkNewPassword(password);
         this.id = id;
         this.name = name.trim();
         this.password = password;
+    }
+
+    /** Modifie le compte. Un mot de passe vide veut dire : garder l'ancien. */
+    public void update(String newName, String newPassword) throws InvalidAccountException {
+        checkName(newName);
+        if (!newPassword.isEmpty()) {
+            checkNewPassword(newPassword);
+            this.password = newPassword;
+        }
+        this.name = newName.trim();
+    }
+
+    private void checkName(String name) throws InvalidAccountException {
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new InvalidAccountException("Le nom est obligatoire (100 caractères au maximum).");
+        }
+    }
+
+    private void checkNewPassword(String password) throws InvalidAccountException {
+        if (password == null || password.length() < 4 || password.length() > 100) {
+            throw new InvalidAccountException("Le mot de passe doit avoir entre 4 et 100 caractères.");
+        }
     }
 
     /** Le nom du rôle, à afficher. */
