@@ -2,7 +2,7 @@
 
 Projet Java de programmation orientée objet et de modélisation UML.
 
-Un **client** envoie un colis, un **administrateur** le confie à un livreur, et le **livreur** le porte jusqu'au destinataire. Le prix dépend du type de colis, et chaque étape du trajet est enregistrée.
+Un **client** envoie un colis, un **administrateur** le confie à un livreur et gère les comptes, et le **livreur** le porte jusqu'au destinataire. Le prix dépend du type de colis, et chaque étape du trajet est enregistrée.
 
 - **Backend :** Java 21, Spring Boot, base de données H2
 - **Site :** Next.js, TypeScript, Tailwind CSS, Motion
@@ -40,6 +40,16 @@ Le mot de passe est `1234` pour tous.
 | `L003` | Hind | Livreur en camionnette (500 kg au plus) |
 | `C004` | Lina | Client |
 
+### Ce que chacun peut faire sur le site
+
+| Rôle | Comptes | Colis |
+|---|---|---|
+| Client | Créer le sien | Créer, voir, modifier et supprimer les siens |
+| Livreur | | Voir ceux qu'on lui a confiés, les faire avancer |
+| Administrateur | Créer, voir, modifier et supprimer | Créer, voir, modifier, supprimer et confier |
+
+Quelques règles protègent les données : un colis confié ne se modifie plus, un colis chez un livreur ne se supprime pas, et un compte qui a encore des colis non plus.
+
 ### Lancer les tests
 
 ```powershell
@@ -54,7 +64,7 @@ cd backend
 | Classe abstraite | `Parcel`, `User`, `DeliveryException` |
 | Héritage (`extends`, `super`) | `FragileParcel`, `Courier`, toutes les exceptions |
 | Interface (`implements`) | `Chargeable` (tous les colis), `Insurable` (colis fragiles seulement) |
-| Polymorphisme | `calculateFee()` pour chaque colis, `canView()` pour chaque utilisateur |
+| Polymorphisme | `calculateFee()` et `update()` pour chaque colis, `canView()` pour chaque utilisateur |
 | Redéfinition (`@Override`) | `getType()`, `getRole()`, `calculateFee()` |
 | Surcharge | `getDisplayLabel()` et `getDisplayLabel(boolean)` dans `Parcel` |
 | Encapsulation | attributs `private`, pas de `getPassword()`, copie de la liste dans `getEvents()` |
@@ -82,7 +92,7 @@ Le colis n'a pas changé, car toutes les vérifications passent avant la premiè
 | `model` | Les classes du sujet et leurs règles |
 | `exception` | Les erreurs du projet |
 | `repository` | L'accès à la base de données |
-| `service` | Les actions : se connecter, envoyer, confier, livrer |
+| `service` | Les actions : gérer les comptes, envoyer, confier, livrer |
 | `controller` | Les routes de l'API |
 
 ## Diagrammes UML
@@ -101,9 +111,11 @@ flowchart LR
         prix(["Estimer un prix"])
         envoyer(["Envoyer un colis"])
         suivre(["Suivre ses colis"])
+        modifier(["Modifier ou supprimer un colis"])
         login(["Se connecter"])
         voir(["Voir tous les colis"])
         confier(["Confier un colis à un livreur"])
+        comptes(["Gérer les comptes"])
         partir(["Partir livrer"])
         livrer(["Marquer livré ou retourné"])
     end
@@ -111,10 +123,14 @@ flowchart LR
     client --- prix
     client --- envoyer
     client --- suivre
+    client --- modifier
     client --- login
     admin --- login
     admin --- voir
     admin --- confier
+    admin --- comptes
+    admin --- envoyer
+    admin --- modifier
     livreur --- login
     livreur --- partir
     livreur --- livrer
@@ -146,6 +162,8 @@ classDiagram
         +startDelivery() void
         +markDelivered() void
         +markReturned() void
+        +update(String, City, double, int) void
+        +checkCanDelete() void
         +getDisplayLabel() String
         +getDisplayLabel(boolean) String
     }
@@ -156,10 +174,12 @@ classDiagram
         -int declaredValue
         +calculateFee() int
         +calculateInsurance() int
+        +update(String, City, double, int) void
     }
     class RefrigeratedParcel {
         +int MAX_DISTANCE_KM$
         +calculateFee() int
+        +update(String, City, double, int) void
     }
     class TrackingEvent {
         -Long id
@@ -201,12 +221,14 @@ classDiagram
         +getRole()* String
         +canView(Parcel)* boolean
         +checkPassword(String) boolean
+        +update(String, String) void
     }
     class Customer
     class Admin
     class Courier {
         -VehicleType vehicle
         +checkCanCarry(Parcel, int) void
+        +changeVehicle(VehicleType) void
     }
     class VehicleType {
         <<enumeration>>
@@ -301,5 +323,5 @@ sequenceDiagram
 ## Améliorations possibles
 
 - Chiffrer les mots de passe dans la base (ils y sont en clair pour l'instant).
-- Laisser l'administrateur ajouter des livreurs depuis le site.
+- Laisser chacun changer son propre mot de passe.
 - Prévenir le client par email quand son colis avance.
